@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lunar Racer - Complete</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #0b0b0b;
+            font-family: 'Space Grotesk', sans-serif;
+            color: #fff;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        #game-container canvas {
+            display: block;
+            width: 100vw !important;
+            height: 100vh !important;
+        }
+
+        /* --- UI Layers --- */
+        .overlay-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 10, 12, 0.95);
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.5s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none !important;
+            display: none !important;
+        }
+
+        /* --- Typography & Buttons --- */
+        h1,
+        h2,
+        h3 {
+            margin: 0 0 20px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .neon-blue {
+            color: #1fd5f9;
+            text-shadow: 0 0 10px rgba(31, 213, 249, 0.6);
+        }
+
+        .neon-green {
+            color: #4ade80;
+            text-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+        }
+
+        .neon-pink {
+            color: #ff007f;
+            text-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
+        }
+
+        .btn {
+            background: transparent;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            outline: none;
+        }
+
+        .btn-green {
+            border: 2px solid #4ade80;
+            color: #4ade80;
+        }
+
+        .btn-green:hover {
+            background: #4ade80;
+            color: #000;
+            box-shadow: 0 0 15px #4ade80;
+        }
+
+        .btn-blue {
+            border: 2px solid #1fd5f9;
+            color: #1fd5f9;
+        }
+
+        .btn-blue:hover {
+            background: #1fd5f9;
+            color: #000;
+            box-shadow: 0 0 15px #1fd5f9;
+        }
+
+        /* --- Screen 1: Intro --- */
+        .intro-card {
+            background: rgba(20, 20, 24, 0.9);
+            padding: 40px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .intro-input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+            background: #111;
+            border: 1px solid #333;
+            color: #fff;
+            font-size: 1.2rem;
+            font-family: 'Space Grotesk', sans-serif;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        .intro-input:focus {
+            border-color: #4ade80;
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+            outline: none;
+        }
+
+        /* --- Screen 2 & 3: Selection & Tuning --- */
+        .card-container {
+            display: flex;
+            gap: 30px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .item-card {
+            background: rgba(20, 20, 24, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            width: 250px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .item-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .item-desc {
+            font-size: 0.9rem;
+            color: #aaa;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .purchased {
+            border-color: #4ade80 !important;
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.2);
+        }
+
+        .action-row {
+            margin-top: 50px;
+            text-align: center;
+        }
+
+        /* --- In-Game UI --- */
+        #game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            /* Let clicks pass through to canvas */
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 3vw;
+            box-sizing: border-box;
+            background: transparent;
+        }
+
+        #game-ui.hidden {
+            display: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            /* Let clicks pass through empty space */
+        }
+
+        .player-info {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            backdrop-filter: blur(5px);
+            pointer-events: auto;
+        }
+
+        .player-info .name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4ade80;
+        }
+
+        .player-info .car-type {
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+
+        #stage-display {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            text-align: right;
+            pointer-events: auto;
+        }
+
+        #score-display {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffff00;
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.8);
+            margin-right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        #warning-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            font-weight: 900;
+            color: #ff007f;
+            text-shadow: 0 0 30px rgba(255, 0, 127, 0.9);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            z-index: 200;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .controls-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 12px 24px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 1rem;
+            text-align: center;
+            letter-spacing: 1px;
+            backdrop-filter: blur(5px);
+        }
+
+        /* --- New UI: Timer & Damage Gauge --- */
+        #timer-display {
+            display: none;
+            /* User requested to hide the timer visually */
+        }
+
+        .damage-bar-container {
+            position: absolute;
+            bottom: 40px;
+            left: 40px;
+            width: 300px;
+            height: 25px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #555;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            z-index: 50;
+        }
+
+        #damage-gauge {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff9900, #ff007f);
+            transition: width 0.3s ease;
+        }
+
+        /* --- Game Over --- */
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+        }
+
+        #game-over-screen h1 {
+            font-size: 5rem;
+            color: #ff007f;
+            text-shadow: 0 0 20px rgba(255, 0, 127, 0.8);
+            margin-bottom: 10px;
+        }
+
+        #game-over-reason {
+            font-size: 1.5rem;
+            color: #aaa;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        /* Transition */
+        #transition-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #0b0b0b;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #transition-text {
+            font-size: 3rem;
+            color: #1fd5f9;
+            letter-spacing: 5px;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(31, 213, 249, 0.8);
+        }
+    </style>
+    <script src="https://www.paypal.com/sdk/js?client-id=test&currency=USD"></script>
+</head>
+
+<body>
+
+    <!-- THE WEBGL CANVAS CONTAINER -->
+    <div id="game-container"></div>
+
+    <!-- SCREEN 1: INTRO -->
+    <div id="intro-screen" class="overlay-layer">
+        <div class="intro-card">
+            <h1 class="neon-blue">Lunar Racer</h1>
+            <p style="color: #888; margin-bottom: 30px; font-size: 0.9rem;">
+                A high-speed cyber-racing experience.<br>Enter your pilot name to begin.
+            </p>
+            <input type="text" id="nickname-input" class="intro-input" placeholder="Pilot Nickname" autocomplete="off">
+            <button class="btn btn-green" style="width: 100%;" onclick="submitNickname()">Join the game</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: VEHICLE SELECTION -->
+    <div id="vehicle-screen" class="overlay-layer hidden">
+        <h2 class="neon-blue">Select Your Vehicle</h2>
+        <div class="card-container">
+            <div class="item-card">
+                <div class="item-icon">🚙</div>
+                <h3 style="color:#1fd5f9;">기본 로버<br><small>Free</small></h3>
+                <div class="item-desc">
+                    Standard issue lunar rover.<br>Reliable but basic.
+                </div>
+                <button class="btn btn-blue" onclick="selectVehicle('FREE')">Select</button>
+            </div>
+            <div class="item-card">
+                <div class="item-icon">🚀</div>
+                <h3 style="color:#4ade80;">슈퍼 소닉<br><small>$1.99</small></h3>
+                <div class="item-desc">
+                    Neon-infused high-performance chassis.<br>Enhanced visuals.
+                </div>
+                <button class="btn btn-green" onclick="selectVehicle('SUPER_SONIC')">Purchase & Select</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: TUNING LAB -->
+    <div id="tuning-screen" class="overlay-layer hidden">
+        <h2 class="neon-green">Tuning Lab</h2>
+        <p style="color:#aaa;">Upgrade your vehicle before launch to survive the frontier.</p>
+        <div class="card-container">
+            <div class="item-card" id="card-speed">
+                <div class="item-icon">⚡</div>
+                <h3>Speed Engine<br><small>$0.99</small></h3>
+                <div class="item-desc">Increases your vehicle's maximum speed significantly.</div>
+                <button class="btn btn-green" id="btn-speed"
+                    onclick="buyTuning('speedEngine', '$0.99', 'card-speed', 'btn-speed')">Buy Now</button>
+            </div>
+            <div class="item-card" id="card-shield">
+                <div class="item-icon">🛡️</div>
+                <h3>Monster Shield<br><small>$1.49</small></h3>
+                <div class="item-desc">Nullifies impact penalties from emerging ground monsters (Stage 1).</div>
+                <button class="btn btn-green" id="btn-shield"
+                    onclick="buyTuning('monsterShield', '$1.49', 'card-shield', 'btn-shield')">Buy Now</button>
+            </div>
+            <div class="item-card" id="card-grip">
+                <div class="item-icon">🧲</div>
+                <h3>Gravity Grip<br><small>$0.99</small></h3>
+                <div class="item-desc">Prevents lateral sliding on the glassy space highway (Stage 3).</div>
+                <button class="btn btn-green" id="btn-grip"
+                    onclick="buyTuning('gravityGrip', '$0.99', 'card-grip', 'btn-grip')">Buy Now</button>
+            </div>
+        </div>
+        <div class="action-row">
+            <button class="btn btn-blue" style="font-size:1.5rem; padding: 15px 40px; margin-right: 20px;"
+                onclick="startGame()">Start Race (Equipped)</button>
+            <button class="btn"
+                style="font-size:1.2rem; padding: 15px 40px; border: 2px solid #555; color: #888; text-transform: none;"
+                onclick="startGame()">Skip & Just Start</button>
+        </div>
+    </div>
+
+    <!-- IN-GAME UI -->
+    <div id="game-ui" class="hidden">
+        <div class="header">
+            <div class="player-info">
+                <div class="name" id="ui-nickname">Pilot</div>
+                <div class="car-type" id="ui-cartype">Rover</div>
+            </div>
+            <div style="display: flex; align-items: center;">
+                <div id="score-display">SCORE: 0</div>
+                <div id="stage-display">STAGE 1: WILD MOON</div>
+            </div>
+        </div>
+        <div id="warning-text" class="hidden">WARNING! -100</div>
+
+        <div class="damage-bar-container">
+            <div id="damage-gauge"></div>
+        </div>
+
+        <div class="controls-hint">
+            [방향키] 운전 | [Spacebar] 점프
+        </div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="game-over-screen" class="hidden">
+        <h1>GAME OVER</h1>
+        <div id="game-over-reason">VEHICLE DESTROYED</div>
+        <button class="btn btn-green" onclick="location.reload()">Return to Base</button>
+    </div>
+
+    <!-- PAYPAL MODAL -->
+    <div id="paypal-modal" class="overlay-layer hidden">
+        <div class="intro-card"
+            style="background: rgba(10, 10, 12, 0.95); padding: 40px; border-radius: 16px; border: 1px solid #1fd5f9; text-align: center; max-width: 500px;">
+            <h2 class="neon-blue" id="paypal-title">Purchase Item</h2>
+            <p id="paypal-desc" style="color: #aaa; margin-bottom: 20px;">Complete your payment to continue.</p>
+            <div id="paypal-button-container"
+                style="background: white; padding: 20px; border-radius: 8px; min-height: 150px;"></div>
+            <button class="btn"
+                style="margin-top: 20px; width: 100%; border: 2px solid #ff007f; color: #ff007f; background: transparent;"
+                onclick="closePayPalModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // --- PAYPAL LOGIC ---
+        function showPayPalModal(title, desc, amount, onApproveCallback) {
+            document.getElementById('paypal-title').innerText = title;
+            document.getElementById('paypal-desc').innerText = desc;
+            document.getElementById('paypal-modal').classList.remove('hidden');
+
+            const container = document.getElementById('paypal-button-container');
+            container.innerHTML = ''; // clear previous buttons
+
+            window.currentCancelCallback = null;
+
+            paypal.Buttons({
+                createOrder: function (data, actions) {
+                    return actions.order.create({
+                        purchase_units: [{
+                            amount: { value: amount }
+                        }]
+                    });
+                },
+                onApprove: function (data, actions) {
+                    return actions.order.capture().then(function (details) {
+                        alert('결제가 완료되었습니다. 이용해 주셔서 감사합니다: ' + details.payer.name.given_name);
+                        closePayPalModal();
+                        if (onApproveCallback) onApproveCallback();
+                    });
+                }
+            }).render('#paypal-button-container');
+        }
+
+        function closePayPalModal() {
+            document.getElementById('paypal-modal').classList.add('hidden');
+            if (window.currentCancelCallback) {
+                window.currentCancelCallback();
+                window.currentCancelCallback = null;
+            }
+        }
+
+        // --- GLOBAL STATE ---
+        const gameState = {
+            nickname: 'Player',
+            carType: 'FREE', // 'FREE' | 'SUPER_SONIC'
+            tunings: {
+                speedEngine: false,
+                monsterShield: false,
+                gravityGrip: false
+            }
+        };
+
+        // --- UI LOGIC ---
+        function submitNickname() {
+            const input = document.getElementById('nickname-input').value.trim();
+            if (input) gameState.nickname = input;
+
+            // Format UI immediately
+            document.getElementById('ui-nickname').innerText = gameState.nickname;
+
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('vehicle-screen').classList.remove('hidden');
+        }
+
+        function selectVehicle(type) {
+            gameState.carType = type;
+            document.getElementById('ui-cartype').innerText = type === 'FREE' ? 'Free Rover' : 'Super Sonic';
+
+            document.getElementById('vehicle-screen').classList.add('hidden');
+
+            if (type === 'SUPER_SONIC') {
+                showPayPalModal('슈퍼 소닉 구매', '프리미엄 차량 탑승을 위해 $1.99를 시뮬레이션 결제해 주세요.', '1.99', () => {
+                    document.getElementById('tuning-screen').classList.remove('hidden');
+                });
+            } else {
+                // Free vehicle skips tuning
+                startGame();
+            }
+        }
+
+        function buyTuning(itemKey, price, cardId, btnId) {
+            if (gameState.tunings[itemKey]) return; // already bought
+
+            const priceVal = price.replace('$', '');
+            showPayPalModal('튜닝 부품 구매', `강력한 성능을 위해 ${price} 시뮬레이션 결제를 진행합니다.`, priceVal, () => {
+                gameState.tunings[itemKey] = true;
+                const card = document.getElementById(cardId);
+                const btn = document.getElementById(btnId);
+                card.classList.add('purchased');
+                btn.innerText = 'Equipped';
+                btn.classList.remove('btn-green');
+                btn.classList.add('btn-blue');
+                btn.disabled = true;
+            });
+        }
+
+        function startGame() {
+            document.getElementById('tuning-screen').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+
+            // Apply Tunings to Game Variables
+            if (gameState.tunings.speedEngine) {
+                maxSpeed = 4.0;
+                acceleration = 0.06;
+            }
+
+            // Init Three.js world
+            initGame();
+        }
+
+        // --- THREE.JS GAME LOGIC ---
+        let currentLevel = 1;
+        let isTransitioning = false;
+        const TARGET_Z_FOR_LEVEL = -1500;
+
+        // Fun Mechanics Variables
+        let score = 0;
+        let isShaking = false;
+        let shakeIntensity = 0;
+        let coins = [];
+        let boosters = [];
+        let speedBoostActive = false;
+
+        // Difficulty Spike Variables
+        let damage = 0;
+        const MAX_DAMAGE = 100;
+        let isGameOver = false;
+
+        // Timer Variables
+        let timeLeft = 180; // 3 minutes in seconds
+        let lastTime = Date.now();
+
+        // Control Variables
+        const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, Space: false };
+        let velocityY = 0;
+        let gravity = 0.05;
+
+        // Base mechanics
+        let speed = 0;
+        let maxSpeed = 2.5; // default
+        let acceleration = 0.04;
+        const deceleration = 0.02;
+        const rotationSpeed = 0.04;
+
+        // ThreeJS core vars
+        let scene, camera, renderer;
+        let levelGroup, carGroup, particleSystem;
+        let animatables = [];
+        let levelRaycasterObjects = [];
+        let monsters = []; // for stage 1 hazards
+        let asteroids = []; // for stage 3 hazards
+        let laserGrids = []; // for stage 2 hazards
+        let dronePolice = []; // for stage 2 hazards
+        let iceAsteroids = []; // for stage 3 hazards
+        let gravityVortexes = []; // for stage 3 hazards
+
+        const cameraOffset = new THREE.Vector3(0, 7, 16);
+        const raycaster = new THREE.Raycaster();
+        const downVector = new THREE.Vector3(0, -1, 0);
+
+        function initGame() {
+            const container = document.getElementById('game-container');
+            // reset timer for the first load
+            lastTime = Date.now();
+            timeLeft = 180;
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2500);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); // Disable alpha to force background
+            renderer.setClearColor(0x020205, 1);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.domElement.style.top = '0px';
+            renderer.domElement.style.left = '0px';
+            renderer.domElement.style.zIndex = '0'; // Adjusted
+            renderer.domElement.style.pointerEvents = 'none';
+            container.appendChild(renderer.domElement);
+
+            levelGroup = new THREE.Group();
+            scene.add(levelGroup);
+            carGroup = new THREE.Group();
+            scene.add(carGroup);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.15);
+            scene.add(ambientLight);
+
+            createCar();
+            if (gameState.tunings.speedEngine || gameState.tunings.monsterShield || gameState.tunings.gravityGrip) {
+                addTuningParticles();
+            }
+
+            window.addEventListener('resize', onWindowResize);
+
+            loadLevel1();
+            animate();
+        }
+
+        function createCar() {
+            // Apply visual changes based on carType
+            const isSonic = gameState.carType === 'SUPER_SONIC';
+            const bodyColor = isSonic ? 0x051122 : 0x111111;
+            const accentColor = isSonic ? 0x1fd5f9 : 0x4ade80;
+
+            const bodyGeo = new THREE.BoxGeometry(2.4, 0.6, 5);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.9, roughness: 0.1 });
+            const carBody = new THREE.Mesh(bodyGeo, bodyMat);
+            carBody.position.y = 0.5;
+            carBody.castShadow = true;
+            carGroup.add(carBody);
+
+            const cockpitGeo = new THREE.BoxGeometry(1.4, 0.5, 2);
+            const cockpitMat = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: isSonic ? 0.5 : 0.2, transparent: true, opacity: 0.8 });
+            const cockpit = new THREE.Mesh(cockpitGeo, cockpitMat);
+            cockpit.position.set(0, 0.9, 0.5);
+            carGroup.add(cockpit);
+
+            const accentGeo = new THREE.BoxGeometry(2.5, 0.2, 5.1);
+            const accentMat = new THREE.MeshBasicMaterial({ color: accentColor, wireframe: true });
+            const carAccent = new THREE.Mesh(accentGeo, accentMat);
+            carAccent.position.y = 0.4;
+            carGroup.add(carAccent);
+
+            // Wheels
+            const wheelGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.5, 16);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 });
+            const wheelPositions = [[-1.4, 0.6, -1.8], [1.4, 0.6, -1.8], [-1.4, 0.6, 1.8], [1.4, 0.6, 1.8]];
+            window.wheels = [];
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(...pos);
+                wheel.castShadow = true;
+                carGroup.add(wheel);
+                window.wheels.push(wheel);
+
+                const rimGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.52, 16);
+                const rimMat = new THREE.MeshBasicMaterial({ color: accentColor, wireframe: true });
+                const rim = new THREE.Mesh(rimGeo, rimMat);
+                rim.rotation.z = Math.PI / 2;
+                rim.position.set(...pos);
+                carGroup.add(rim);
+                window.wheels.push(rim);
+            });
+
+            // Thrusters
+            window.thrusterMat = new THREE.MeshBasicMaterial({ color: accentColor, transparent: true, opacity: 0.5 });
+            const thrusterGeo = new THREE.SphereGeometry(0.4, 16, 16);
+            const t1 = new THREE.Mesh(thrusterGeo, window.thrusterMat); t1.position.set(-0.6, 0.5, 2.5);
+            const t2 = new THREE.Mesh(thrusterGeo, window.thrusterMat); t2.position.set(0.6, 0.5, 2.5);
+            window.thrusterLight = new THREE.PointLight(accentColor, 1.5, 15);
+            window.thrusterLight.position.set(0, 0.5, 3);
+            carGroup.add(t1, t2, window.thrusterLight);
+
+            carGroup.position.set(0, 2, 0);
+        }
+
+        function addTuningParticles() {
+            // Add a glowing aura particle system around the car to indicate tunings are applied
+            const pGeo = new THREE.BufferGeometry();
+            const pCount = 50;
+            const pPos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount; i++) {
+                pPos[i * 3] = (Math.random() - 0.5) * 4;
+                pPos[i * 3 + 1] = Math.random() * 2;
+                pPos[i * 3 + 2] = (Math.random() - 0.5) * 6;
+            }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+
+            let pColor = 0xffffff;
+            if (gameState.tunings.speedEngine) pColor = 0x4ade80;
+            if (gameState.tunings.gravityGrip) pColor = 0xff007f;
+            if (gameState.tunings.monsterShield) pColor = 0x1fd5f9;
+
+            const pMat = new THREE.PointsMaterial({ color: pColor, size: 0.3, transparent: true, opacity: 0.8 });
+            particleSystem = new THREE.Points(pGeo, pMat);
+            carGroup.add(particleSystem);
+        }
+
+        // --- Common Elements ---
+        function addPortal(color) {
+            const portalGeo = new THREE.TorusGeometry(20, 1.5, 16, 100);
+            const portalMat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.8 });
+            const portal = new THREE.Mesh(portalGeo, portalMat);
+            portal.position.set(0, 15, TARGET_Z_FOR_LEVEL);
+
+            const pLight = new THREE.PointLight(color, 2, 100);
+            pLight.position.copy(portal.position);
+            levelGroup.add(pLight);
+            levelGroup.add(portal);
+
+            animatables.push({ obj: portal, update: () => { portal.rotation.y += 0.05; } });
+        }
+
+        // --- Fun Mechanics Logic ---
+        function updateScore(amount) {
+            score = Math.max(0, score + amount);
+            document.getElementById('score-display').innerText = `SCORE: ${score}`;
+        }
+
+        function triggerWarning(penalty) {
+            const warningEl = document.getElementById('warning-text');
+            warningEl.innerText = `WARNING! ${penalty}`;
+            warningEl.classList.remove('hidden');
+
+            isShaking = true;
+            shakeIntensity = 1.0;
+
+            setTimeout(() => {
+                warningEl.classList.add('hidden');
+            }, 800);
+        }
+
+        // --- DIFFICULTY SPIKE MECHANICS ---
+        function updateTimer() {
+            const now = Date.now();
+            if (now - lastTime >= 1000) {
+                timeLeft--;
+                lastTime = now;
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    triggerGameOver();
+                }
+            }
+        }
+
+        function applyDamage(amount) {
+            if (isGameOver) return;
+            damage += amount;
+            const gauge = document.getElementById('damage-gauge');
+            if (gauge) {
+                gauge.style.width = Math.min(100, (damage / MAX_DAMAGE) * 100) + '%';
+            }
+            if (damage >= MAX_DAMAGE) {
+                damage = MAX_DAMAGE;
+                triggerGameOver();
+            }
+        }
+
+        function triggerGameOver() {
+            isGameOver = true;
+            speed = 0;
+            const gameOverScreen = document.getElementById('game-over-screen');
+            if (gameOverScreen) {
+                gameOverScreen.classList.remove('hidden');
+            }
+        }
+
+        function createCoin(x, z) {
+            const coinGeo = new THREE.OctahedronGeometry(1.5, 0);
+            const coinMat = new THREE.MeshBasicMaterial({ color: 0xffff00, wireframe: true, transparent: true, opacity: 0.8 });
+            const coin = new THREE.Mesh(coinGeo, coinMat);
+            coin.position.set(x, 1.5, z);
+
+            const coreGeo = new THREE.OctahedronGeometry(0.8, 0);
+            const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffaa });
+            const core = new THREE.Mesh(coreGeo, coreMat);
+            coin.add(core);
+
+            levelGroup.add(coin);
+            coins.push(coin);
+            animatables.push({ obj: coin, update: () => coin.rotation.y += 0.05 });
+        }
+
+        function createBooster(x, z) {
+            const boosterGeo = new THREE.BoxGeometry(6, 0.2, 10);
+            const boosterMat = new THREE.MeshBasicMaterial({ color: 0x1fd5f9, transparent: true, opacity: 0.6 });
+            const booster = new THREE.Mesh(boosterGeo, boosterMat);
+            booster.position.set(x, 0.1, z);
+
+            const edgeGeo = new THREE.EdgesGeometry(boosterGeo);
+            const edgeMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+            booster.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+            levelGroup.add(booster);
+            boosters.push(booster);
+        }
+
+        function spawnCollectibles() {
+            for (let z = -200; z > TARGET_Z_FOR_LEVEL + 300; z -= 300) {
+                const x = (Math.random() - 0.5) * 40;
+                if (Math.random() > 0.3) {
+                    createCoin(x, z);
+                    if (Math.random() > 0.5) {
+                        createCoin(x, z - 20);
+                        createCoin(x, z - 40);
+                    }
+                } else {
+                    createBooster(x, z);
+                }
+            }
+        }
+
+        // --- LEVEL 1: MOON & MONSTERS ---
+        function loadLevel1() {
+            scene.background = new THREE.Color(0x020205);
+            scene.fog = new THREE.FogExp2(0x020205, 0.0015);
+
+            const display = document.getElementById('stage-display');
+            display.innerText = "STAGE 1: WILD MOON";
+            display.style.color = "#1fd5f9";
+            display.style.borderColor = "rgba(31,213,249,0.5)";
+
+            // Environment
+            const dirLight = new THREE.DirectionalLight(0xaaccff, 1.2);
+            dirLight.position.set(200, 300, -100);
+            levelGroup.add(dirLight);
+
+            // Stars
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = new Float32Array(3000 * 3);
+            for (let i = 0; i < 3000; i++) {
+                starPos[i * 3] = (Math.random() - 0.5) * 3000;
+                starPos[i * 3 + 1] = Math.random() * 800 + 50;
+                starPos[i * 3 + 2] = (Math.random() - 0.5) * 3000;
+            }
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, transparent: true, opacity: 0.6 });
+            levelGroup.add(new THREE.Points(starGeo, starMat));
+
+            // Terrain
+            const moonGeo = new THREE.PlaneGeometry(2000, 3500, 150, 200);
+            const positions = moonGeo.attributes.position;
+            for (let i = 0; i < positions.count; i++) {
+                const x = positions.getX(i);
+                const y = positions.getY(i);
+                const distFromCenter = Math.abs(x);
+                let heightMult = Math.max(0, (distFromCenter - 40) / 100);
+                const z = (Math.sin(x * 0.04) * Math.cos(y * 0.04) * 15 * heightMult) + (Math.random() - 0.5) * 2;
+                positions.setZ(i, z);
+            }
+            moonGeo.computeVertexNormals();
+            const moonMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.95, flatShading: true });
+            const moonTerrain = new THREE.Mesh(moonGeo, moonMat);
+            moonTerrain.rotation.x = -Math.PI / 2;
+            moonTerrain.position.z = -500;
+            levelGroup.add(moonTerrain);
+            levelRaycasterObjects = [moonTerrain];
+
+            // Earth
+            const earthGeo = new THREE.SphereGeometry(250, 64, 64);
+            const earthMat = new THREE.MeshStandardMaterial({ color: 0x1144cc, emissive: 0x001133, roughness: 0.5 });
+            const earth = new THREE.Mesh(earthGeo, earthMat);
+            earth.position.set(-400, 180, -2000);
+            levelGroup.add(earth);
+            animatables.push({ obj: earth, update: () => earth.rotation.y += 0.0002 });
+
+            addPortal(0x1fd5f9);
+
+            // Spawn Monsters
+            monsters = [];
+            const mstGeo = new THREE.ConeGeometry(3, 15, 6);
+            const mstMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+            // Neon veins
+            const eGeo = new THREE.EdgesGeometry(mstGeo);
+            const eMat = new THREE.LineBasicMaterial({ color: 0x4ade80 });
+
+            for (let i = 0; i < 15; i++) {
+                const mst = new THREE.Mesh(mstGeo, mstMat);
+                const edges = new THREE.LineSegments(eGeo, eMat);
+                mst.add(edges);
+
+                // Position randomly along path
+                mst.position.set((Math.random() - 0.5) * 60, -15, -200 - (Math.random() * 1000));
+
+                // Store state in userData
+                mst.userData = { emerged: false, triggered: false };
+                levelGroup.add(mst);
+                monsters.push(mst);
+            }
+
+            spawnCollectibles();
+        }
+
+        // --- LEVEL 2: FUTURE CITY ---
+        function loadLevel2() {
+            scene.background = new THREE.Color(0x050508);
+            scene.fog = new THREE.FogExp2(0x050508, 0.0025);
+
+            const display = document.getElementById('stage-display');
+            display.innerText = "STAGE 2: FUTURE CITY";
+            display.style.color = "#4ade80";
+            display.style.borderColor = "rgba(74,222,128,0.5)";
+
+            const groundGeo = new THREE.PlaneGeometry(3000, 3000);
+            const groundMat = new THREE.MeshBasicMaterial({ color: 0x010101 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -50;
+            levelGroup.add(ground);
+
+            const roadGeo = new THREE.BoxGeometry(40, 2, 3500);
+            const roadMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2 });
+            const road = new THREE.Mesh(roadGeo, roadMat);
+            road.position.set(0, 0, -500);
+            levelGroup.add(road);
+            levelRaycasterObjects = [road];
+
+            const edgeGeo = new THREE.BoxGeometry(42, 0.5, 3500);
+            const edgeMat = new THREE.MeshBasicMaterial({ color: 0x1fd5f9, wireframe: true, transparent: true, opacity: 0.3 });
+            const edge = new THREE.Mesh(edgeGeo, edgeMat);
+            edge.position.set(0, 0.5, -500);
+            levelGroup.add(edge);
+
+            // Buildings
+            const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
+            const bMat1 = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.8 });
+
+            for (let i = 0; i < 100; i++) {
+                const b = new THREE.Mesh(buildingGeo, bMat1);
+                const width = 20 + Math.random() * 40;
+                const depth = 20 + Math.random() * 40;
+                const height = 50 + Math.random() * 300;
+                b.scale.set(width, height, depth);
+
+                const side = Math.random() > 0.5 ? 1 : -1;
+                b.position.set(side * (40 + Math.random() * 200), height / 2 - 50, -Math.random() * 2000);
+
+                const eGeo = new THREE.EdgesGeometry(b.geometry);
+                const eColor = Math.random() > 0.5 ? 0x4ade80 : 0x1fd5f9;
+                const stage1EMat = new THREE.LineBasicMaterial({ color: eColor, transparent: true, opacity: 0.3 });
+                b.add(new THREE.LineSegments(eGeo, stage1EMat));
+                levelGroup.add(b);
+            }
+
+            // Laser Grids (Hazard)
+            const laserGeo = new THREE.BoxGeometry(60, 2, 2);
+            const laserMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+            for (let z = -400; z > TARGET_Z_FOR_LEVEL; z -= 400) {
+                const laser = new THREE.Mesh(laserGeo, laserMat);
+                laser.position.set(0, 2, z);
+                // Attach random offset phase for oscillation
+                laser.userData = { phaseOffset: Math.random() * Math.PI * 2 };
+                levelGroup.add(laser);
+                laserGrids.push(laser);
+            }
+
+            // Drone Police (Hazard)
+            const droneGeo = new THREE.BoxGeometry(4, 3, 6);
+            const droneMat = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8, roughness: 0.2 });
+            for (let z = -600; z > TARGET_Z_FOR_LEVEL; z -= 500) {
+                const drone = new THREE.Mesh(droneGeo, droneMat);
+                // Start hidden on the side
+                const sideX = Math.random() > 0.5 ? 50 : -50;
+                drone.position.set(sideX, 2, z);
+                drone.userData = { triggered: false, startX: sideX, targetX: (Math.random() - 0.5) * 20 };
+
+                // Siren Lights
+                const redL = new THREE.PointLight(0xff0000, 2, 20);
+                redL.position.set(-2, 2, 0);
+                const blueL = new THREE.PointLight(0x0000ff, 2, 20);
+                blueL.position.set(2, 2, 0);
+                drone.add(redL);
+                drone.add(blueL);
+
+                levelGroup.add(drone);
+                dronePolice.push(drone);
+            }
+
+            // Flying Cars
+            const fGeo = new THREE.BufferGeometry();
+            const fPos = new Float32Array(100 * 3);
+            for (let i = 0; i < 100; i++) {
+                fPos[i * 3] = (Math.random() - 0.5) * 800;
+                fPos[i * 3 + 1] = 50 + Math.random() * 200;
+                fPos[i * 3 + 2] = -Math.random() * 2000;
+            }
+            fGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+            const fMat = new THREE.PointsMaterial({ color: 0x1fd5f9, size: 5 });
+            const flies = new THREE.Points(fGeo, fMat);
+            levelGroup.add(flies);
+            animatables.push({
+                obj: flies,
+                update: () => {
+                    const pos = flies.geometry.attributes.position.array;
+                    for (let i = 0; i < 100; i++) { pos[i * 3 + 2] += 2; if (pos[i * 3 + 2] > 200) pos[i * 3 + 2] = -2000; }
+                    flies.geometry.attributes.position.needsUpdate = true;
+                }
+            });
+
+            addPortal(0x4ade80);
+            spawnCollectibles();
+        }
+
+        // --- LEVEL 3: SATURN'S RINGS ---
+        function loadLevel3() {
+            scene.background = new THREE.Color(0x000000);
+            scene.fog = new THREE.FogExp2(0x000000, 0.001);
+
+            const display = document.getElementById('stage-display');
+            display.innerText = "STAGE 3: SATURN'S RINGS";
+            display.style.color = "#1fd5f9";
+            display.style.borderColor = "rgba(31,213,249,0.5)";
+
+            const dirLight = new THREE.DirectionalLight(0xffeedd, 1.0);
+            dirLight.position.set(500, 200, -500);
+            levelGroup.add(dirLight);
+
+            // Stars
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = new Float32Array(4000 * 3);
+            for (let i = 0; i < 4000; i++) {
+                starPos[i * 3] = (Math.random() - 0.5) * 4000;
+                starPos[i * 3 + 1] = (Math.random() - 0.5) * 4000;
+                starPos[i * 3 + 2] = -Math.random() * 3000;
+            }
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0x4ade80, size: 1.5, transparent: true, opacity: 0.6 });
+            levelGroup.add(new THREE.Points(starGeo, starMat));
+
+            // Saturn
+            const saturnGeo = new THREE.SphereGeometry(300, 64, 64);
+            const saturnMat = new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.6 });
+            const saturn = new THREE.Mesh(saturnGeo, saturnMat);
+            saturn.position.set(-100, 200, -2200);
+            saturn.rotation.z = Math.PI / 8;
+
+            // Neon accent on Saturn
+            const sGeo = new THREE.EdgesGeometry(saturnGeo);
+            const sMat = new THREE.LineBasicMaterial({ color: 0x1fd5f9, transparent: true, opacity: 0.1 });
+            saturn.add(new THREE.LineSegments(sGeo, sMat));
+            levelGroup.add(saturn);
+
+            // Ring
+            const ringGeo = new THREE.TorusGeometry(500, 80, 2, 100);
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0x111111, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2.2;
+
+            const rGeoEdge = new THREE.EdgesGeometry(ringGeo);
+            const rMatEdge = new THREE.LineBasicMaterial({ color: 0x1fd5f9, transparent: true, opacity: 0.2 });
+            ring.add(new THREE.LineSegments(rGeoEdge, rMatEdge));
+            saturn.add(ring);
+
+            animatables.push({ obj: ring, update: () => ring.rotation.z += 0.0005 });
+
+            // Glass Highway
+            const roadGeo = new THREE.BoxGeometry(30, 1, 3500);
+            const roadMat = new THREE.MeshPhysicalMaterial({
+                color: 0x1fd5f9, transmission: 0.9, opacity: 1, metalness: 0, roughness: 0.1, ior: 1.5, thickness: 1.0
+            });
+            const road = new THREE.Mesh(roadGeo, roadMat);
+            road.position.set(0, 0, -500);
+            levelGroup.add(road);
+            levelRaycasterObjects = [road];
+
+            const astGeo = new THREE.DodecahedronGeometry(1);
+            const astMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+            const aEdgeMat = new THREE.LineBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.3 });
+
+            // Ice Asteroids (Hazard)
+            const iceAstMat = new THREE.MeshPhysicalMaterial({
+                color: 0x88ccff, transmission: 0.8, opacity: 1, metalness: 0.1, roughness: 0.2, ior: 1.2
+            });
+
+            for (let i = 0; i < 300; i++) {
+                const isIce = Math.random() > 0.85; // 15% chance to be an ice hazard on the road
+                const a = new THREE.Mesh(astGeo, isIce ? iceAstMat : astMat);
+                if (!isIce) a.add(new THREE.LineSegments(new THREE.EdgesGeometry(astGeo), aEdgeMat));
+
+                const scale = isIce ? (5 + Math.random() * 8) : (2 + Math.random() * 15);
+                a.scale.set(scale, scale, scale);
+
+                if (isIce) {
+                    // Place Ice Asteroids on the road
+                    a.position.set((Math.random() - 0.5) * 25, 2 + scale / 2, -Math.random() * 2500);
+                    iceAsteroids.push(a);
+                } else {
+                    // Place regular background asteroids off the road
+                    a.position.set((Math.random() - 0.5) * 800, (Math.random() - 0.5) * 200, -Math.random() * 2500);
+                    asteroids.push(a);
+                }
+
+                a.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+                levelGroup.add(a);
+                animatables.push({ obj: a, update: () => { a.rotation.x += 0.005; a.rotation.y += 0.005; } });
+            }
+
+            // Gravity Vortexes (Hazard)
+            const vortexGeo = new THREE.TorusGeometry(15, 2, 16, 100);
+            const vortexMat = new THREE.MeshBasicMaterial({ color: 0x8a2be2, wireframe: true }); // Purple
+            for (let z = -800; z > TARGET_Z_FOR_LEVEL; z -= 600) {
+                const vortex = new THREE.Mesh(vortexGeo, vortexMat);
+                vortex.position.set((Math.random() - 0.5) * 30, 0, z);
+                vortex.rotation.x = Math.PI / 2;
+                levelGroup.add(vortex);
+                gravityVortexes.push(vortex);
+                animatables.push({ obj: vortex, update: () => vortex.rotation.z -= 0.05 });
+            }
+
+            addPortal(0x1fd5f9);
+            spawnCollectibles();
+
+            // Adjust physics for low gravity
+            gravity = 0.02;
+        }
+
+        // --- TRANSITIONS ---
+        function clearLevel() {
+            while (levelGroup.children.length > 0) {
+                const obj = levelGroup.children[0];
+                levelGroup.remove(obj);
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) {
+                    if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+                    else obj.material.dispose();
+                }
+            }
+            animatables = [];
+            levelRaycasterObjects = [];
+            monsters = [];
+            asteroids = [];
+            laserGrids = [];
+            dronePolice = [];
+            iceAsteroids = [];
+            gravityVortexes = [];
+            coins = [];
+            boosters = [];
+        }
+
+        function triggerPayment() {
+            isTransitioning = true;
+            speed = 0;
+
+            // Allow restarting if user cancels
+            window.currentCancelCallback = () => {
+                location.reload();
+            };
+
+            setTimeout(() => {
+                showPayPalModal('게임 클리어 후원', '축하합니다! 게임을 모두 클리어하셨습니다. 개발자를 위해 $1.99 후원을 부탁드립니다.', '1.99', () => {
+                    currentLevel = 1;
+                    transitionToLevel(1);
+                });
+            }, 500);
+        }
+
+        function transitionToLevel(level) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+
+            const transitionOverlay = document.getElementById('transition-overlay');
+            const transitionText = document.getElementById('transition-text');
+
+            transitionText.innerText = level === 4 ? "FINAL CHECKPOINT REACHED" : `WARP TO STAGE ${level}`;
+            transitionOverlay.style.opacity = 1;
+            speed = maxSpeed;
+
+            setTimeout(() => {
+                if (level === 4) { triggerPayment(); return; }
+
+                currentLevel = level;
+                clearLevel();
+
+                carGroup.position.set(0, 2, 0);
+                carGroup.rotation.set(0, 0, 0);
+                speed = 0;
+
+                if (level === 1) { gravity = 0.05; loadLevel1(); }
+                else if (level === 2) { gravity = 0.05; loadLevel2(); }
+                else if (level === 3) { loadLevel3(); } // loadLevel3 sets gravity to 0.02
+
+                transitionOverlay.style.opacity = 0;
+                isTransitioning = false;
+            }, 1000);
+        }
+
+
+        // --- CONTROLS ---
+        window.addEventListener('keydown', (e) => { if (keys.hasOwnProperty(e.code)) keys[e.code] = true; });
+        window.addEventListener('keyup', (e) => { if (keys.hasOwnProperty(e.code)) keys[e.code] = false; });
+
+        function onWindowResize() {
+            if (!camera) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+
+        // --- GAME LOOP ---
+        function animate() {
+            requestAnimationFrame(animate);
+            if (!scene) return; // not initialized yet
+
+            if (!isGameOver) {
+                updateTimer();
+            }
+
+            animatables.forEach(a => a.update());
+
+            const carBox = new THREE.Box3().setFromObject(carGroup);
+
+            if (!isTransitioning) {
+                // Coin Collisions
+                for (let i = coins.length - 1; i >= 0; i--) {
+                    const coin = coins[i];
+                    const coinBox = new THREE.Box3().setFromObject(coin);
+                    if (carBox.intersectsBox(coinBox)) {
+                        updateScore(100);
+                        levelGroup.remove(coin);
+                        coins.splice(i, 1);
+                    }
+                }
+
+                // Booster Collisions
+                boosters.forEach(booster => {
+                    const boostBox = new THREE.Box3().setFromObject(booster);
+                    if (carBox.intersectsBox(boostBox) && !speedBoostActive) {
+                        speedBoostActive = true;
+                        const originalMax = maxSpeed;
+                        maxSpeed += 1.5;
+                        speed = maxSpeed;
+                        setTimeout(() => {
+                            maxSpeed = originalMax;
+                            speedBoostActive = false;
+                        }, 2000);
+                    }
+                });
+
+                // Car Physics (Ground Movement)
+                if (keys.ArrowUp) speed = Math.min(speed + acceleration, maxSpeed);
+                else if (keys.ArrowDown) speed = Math.max(speed - acceleration, -maxSpeed / 2);
+                else {
+                    if (speed > 0) speed = Math.max(speed - deceleration, 0);
+                    if (speed < 0) speed = Math.min(speed + deceleration, 0);
+                }
+
+                if (keys.ArrowLeft && Math.abs(speed) > 0.01) carGroup.rotation.y += rotationSpeed * (speed > 0 ? 1 : -1);
+                if (keys.ArrowRight && Math.abs(speed) > 0.01) carGroup.rotation.y -= rotationSpeed * (speed > 0 ? 1 : -1);
+
+                // Jump Physics
+                // Allow jumping only if near the ground
+                if (keys.Space && carGroup.position.y <= 2.5) {
+                    // Jump power is slightly higher in Stage 3 implicitly because gravity will be lower
+                    velocityY = 1.0;
+                }
+            }
+
+            // Apply Gravity and Vertical Velocity
+            velocityY -= gravity;
+            carGroup.position.y += velocityY;
+
+            // STAGE 3 Gravity Grip logic
+            if (currentLevel === 3 && !isTransitioning) {
+                if (speed > 0.5 && !gameState.tunings.gravityGrip) {
+                    carGroup.position.x += (Math.random() - 0.5) * 0.4;
+                }
+
+                asteroids.forEach(ast => {
+                    const astBox = new THREE.Box3().setFromObject(ast);
+                    if (carBox.intersectsBox(astBox)) {
+                        triggerWarning('-500');
+                        updateScore(-500);
+                        speed = -1.0;
+                        carGroup.position.z += 5;
+                    }
+                });
+            }
+
+            carGroup.translateZ(-speed);
+
+            // Ground clamping
+            if (levelRaycasterObjects.length > 0) {
+                // Raycast downwards from slightly above the car
+                raycaster.set(new THREE.Vector3(carGroup.position.x, carGroup.position.y + 10, carGroup.position.z), downVector);
+                const intersects = raycaster.intersectObjects(levelRaycasterObjects);
+                if (intersects.length > 0) {
+                    const groundY = intersects[0].point.y;
+                    // If car falls below ground level, snap it to ground and stop falling
+                    if (carGroup.position.y <= groundY + 2) {
+                        carGroup.position.y = groundY + 2;
+                        velocityY = 0;
+                    }
+                } else if (!isTransitioning) {
+                    // Fall off edge completely
+                    if (carGroup.position.y < -100) {
+                        applyDamage(25); // Taking damage from falling off
+                        carGroup.position.set(0, 20, Math.min(0, carGroup.position.z + 50));
+                        carGroup.rotation.set(0, 0, 0);
+                        speed = 0;
+                        velocityY = 0;
+                    }
+                }
+            }
+
+            // STAGE 1 Monster Logic
+            if (currentLevel === 1 && !isTransitioning) {
+
+                monsters.forEach(mst => {
+                    const dist = carGroup.position.z - mst.position.z;
+                    // Trigger emerge when car gets close
+                    if (dist > 0 && dist < 200 && !mst.userData.triggered) {
+                        mst.userData.triggered = true;
+                    }
+
+                    if (mst.userData.triggered && mst.position.y < 5) {
+                        mst.position.y += 1.5; // emerge fast
+                    }
+
+                    // Collision checking
+                    if (mst.position.y > -5) { // if somewhat emerged
+                        const mstBox = new THREE.Box3().setFromObject(mst);
+                        if (carBox.intersectsBox(mstBox)) {
+                            if (gameState.tunings.monsterShield) {
+                                // Ignore penalty
+                            } else {
+                                // Apply penalty
+                                triggerWarning('-100');
+                                updateScore(-100);
+                                applyDamage(25);
+                                speed = -1.0;
+                                // Reset position slightly
+                                carGroup.position.z += 5;
+                            }
+                        }
+                    }
+                });
+            }
+
+            // STAGE 2 Hazards Logic
+            if (currentLevel === 2 && !isTransitioning) {
+                const now = Date.now();
+
+                // Laser logic: oscillating left and right
+                laserGrids.forEach(laser => {
+                    laser.position.x = Math.sin(now * 0.002 + laser.userData.phaseOffset) * 25;
+                    const laserBox = new THREE.Box3().setFromObject(laser);
+
+                    if (carBox.intersectsBox(laserBox)) {
+                        triggerWarning('-100');
+                        updateScore(-100);
+                        applyDamage(25);
+                        speed = -1.0;
+                        carGroup.position.z += 5;
+                    }
+                });
+
+                // Drone logic: slide in when car approaches
+                dronePolice.forEach(drone => {
+                    const dist = carGroup.position.z - drone.position.z;
+                    if (dist > 0 && dist < 300 && !drone.userData.triggered) {
+                        drone.userData.triggered = true;
+                    }
+
+                    if (drone.userData.triggered) {
+                        // Lerp towards target X (center of road)
+                        drone.position.x += (drone.userData.targetX - drone.position.x) * 0.1;
+                    }
+
+                    const droneBox = new THREE.Box3().setFromObject(drone);
+                    if (carBox.intersectsBox(droneBox)) {
+                        triggerWarning('-100');
+                        updateScore(-100);
+                        applyDamage(25);
+                        speed = -1.0;
+                        carGroup.position.z += 5;
+                    }
+                });
+            }
+
+            // STAGE 3 Hazards Logic
+            if (currentLevel === 3 && !isTransitioning) {
+                if (speed > 0.5 && !gameState.tunings.gravityGrip) {
+                    carGroup.position.x += (Math.random() - 0.5) * 0.4;
+                }
+
+                asteroids.forEach(ast => {
+                    const astBox = new THREE.Box3().setFromObject(ast);
+                    if (carBox.intersectsBox(astBox)) {
+                        triggerWarning('-100');
+                        updateScore(-100);
+                        applyDamage(25);
+                        speed = -1.0;
+                        carGroup.position.z += 5;
+                    }
+                });
+
+                // Ice Asteroid logic
+                iceAsteroids.forEach(ast => {
+                    const astBox = new THREE.Box3().setFromObject(ast);
+                    if (carBox.intersectsBox(astBox)) {
+                        triggerWarning('-100');
+                        updateScore(-100);
+                        applyDamage(25);
+                        speed = -1.0;
+                        carGroup.position.z += 8; // pushes you back further
+                    }
+                });
+
+                // Gravity Vortex Logic
+                gravityVortexes.forEach(vortex => {
+                    const dx = vortex.position.x - carGroup.position.x;
+                    const dz = vortex.position.z - carGroup.position.z;
+                    const distance = Math.sqrt(dx * dx + dz * dz);
+
+                    // If within 50 units, pull strongly towards center
+                    if (distance < 50) {
+                        const pullForce = (50 - distance) * 0.005;
+                        carGroup.position.x += dx * pullForce;
+                        carGroup.position.z += dz * pullForce;
+                    }
+                });
+            }
+
+            // Animations
+            window.wheels.forEach(w => w.rotation.x += speed * 0.4);
+            const glowIntensity = Math.abs(speed) / maxSpeed;
+            window.thrusterMat.opacity = 0.4 + glowIntensity * 0.6;
+            window.thrusterLight.intensity = glowIntensity * 2 + (speed > 0 ? (Math.random() - 0.5) * 0.3 : 0);
+
+            if (particleSystem) {
+                particleSystem.rotation.y += 0.05;
+                particleSystem.rotation.z += 0.02;
+            }
+
+            // Portal Collision
+            if (!isTransitioning && carGroup.position.z <= TARGET_Z_FOR_LEVEL) {
+                transitionToLevel(currentLevel + 1);
+            }
+
+            // Camera Following
+            const idealOffset = cameraOffset.clone();
+            idealOffset.applyQuaternion(carGroup.quaternion);
+            idealOffset.add(carGroup.position);
+            camera.position.lerp(idealOffset, 0.08);
+
+            const lookAtPos = carGroup.position.clone();
+            lookAtPos.add(new THREE.Vector3(0, 0, -8).applyQuaternion(carGroup.quaternion));
+            camera.lookAt(lookAtPos);
+
+            if (isShaking) {
+                camera.position.x += (Math.random() - 0.5) * shakeIntensity;
+                camera.position.y += (Math.random() - 0.5) * shakeIntensity;
+                camera.position.z += (Math.random() - 0.5) * shakeIntensity;
+                shakeIntensity *= 0.9;
+                if (shakeIntensity < 0.05) isShaking = false;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+    </script>
+</body>
+
+</html>
